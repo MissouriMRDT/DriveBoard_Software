@@ -116,7 +116,6 @@ int main(void)
     	SetCurrent(&hfdcan1, 1, 2);
 
     	HAL_Delay(1000);
-    	SetCurrent(&hfdcan1, 1, 0);
 
     	HAL_Delay(1000);
 

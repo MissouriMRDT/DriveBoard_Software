@@ -60,6 +60,8 @@ COM_InitTypeDef BspCOMInit;
 
 ETH_HandleTypeDef heth;
 
+FDCAN_HandleTypeDef hfdcan1;
+
 TIM_HandleTypeDef htim1;
 TIM_HandleTypeDef htim3;
 
@@ -75,6 +77,7 @@ static void MX_GPIO_Init(void);
 static void MX_ICACHE_Init(void);
 static void MX_TIM1_Init(void);
 static void MX_TIM3_Init(void);
+static void MX_FDCAN1_Init(void);
 /* USER CODE BEGIN PFP */
 static void Netif_Config(void);
 
@@ -120,15 +123,16 @@ int main(void)
   MX_ICACHE_Init();
   MX_TIM1_Init();
   MX_TIM3_Init();
+  MX_FDCAN1_Init();
   /* USER CODE BEGIN 2 */
-  lwip_init();
-  Netif_Config();
+//  lwip_init();
+//  Netif_Config();
   HAL_TIM_Base_Start_IT(&htim1);
   HAL_TIM_IC_Start(&htim3, TIM_CHANNEL_1); // Captures the total period
   HAL_TIM_IC_Start(&htim3, TIM_CHANNEL_2); // Captures the high pulse width
   //udp_led_server_init(); // <-- Add this line to start listening on UDP port 5000
   //TODO add rovecomm init
-  udpServer_init();
+//  udpServer_init();
   /* USER CODE END 2 */
 
   /* Initialize COM1 port (115200, 8 bits (7-bit data + 1 stop bit), no parity */
@@ -146,20 +150,34 @@ int main(void)
   /* USER CODE BEGIN WHILE */
 	while (1) {
 
+
+		SetCurrent(&hfdcan1, 1, 2);
+
+		    	HAL_Delay(1000);
+		    	SetCurrent(&hfdcan1, 1, 0);
+
+		    	HAL_Delay(1000);
+
+		    	if (HAL_FDCAN_GetError(&hfdcan1) == 0x00000040) {
+
+		    		HAL_GPIO_TogglePin(HEARTBEAT_GPIO_Port, HEARTBEAT_Pin);
+		    	}
+
+
 		/* Read a received packet from the Ethernet buffers and send it
 		 to the lwIP for handling */
-		ethernetif_input(&gnetif);
-
-		/* Handle timeouts */
-		sys_check_timeouts();
-
-#if LWIP_NETIF_LINK_CALLBACK
-		Ethernet_Link_Periodic_Handle(&gnetif);
-#endif
-
-#if LWIP_DHCP
-		DHCP_Periodic_Handle(&gnetif);
-#endif
+//		ethernetif_input(&gnetif);
+//
+//		/* Handle timeouts */
+//		sys_check_timeouts();
+//
+//#if LWIP_NETIF_LINK_CALLBACK
+//		Ethernet_Link_Periodic_Handle(&gnetif);
+//#endif
+//
+//#if LWIP_DHCP
+//		DHCP_Periodic_Handle(&gnetif);
+//#endif
 
     /* USER CODE END WHILE */
 
@@ -274,6 +292,49 @@ void MX_ETH_Init(void)
 }
 
 /**
+  * @brief FDCAN1 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_FDCAN1_Init(void)
+{
+
+  /* USER CODE BEGIN FDCAN1_Init 0 */
+
+  /* USER CODE END FDCAN1_Init 0 */
+
+  /* USER CODE BEGIN FDCAN1_Init 1 */
+
+  /* USER CODE END FDCAN1_Init 1 */
+  hfdcan1.Instance = FDCAN1;
+  hfdcan1.Init.ClockDivider = FDCAN_CLOCK_DIV1;
+  hfdcan1.Init.FrameFormat = FDCAN_FRAME_CLASSIC;
+  hfdcan1.Init.Mode = FDCAN_MODE_NORMAL;
+  hfdcan1.Init.AutoRetransmission = DISABLE;
+  hfdcan1.Init.TransmitPause = DISABLE;
+  hfdcan1.Init.ProtocolException = DISABLE;
+  hfdcan1.Init.NominalPrescaler = 1;
+  hfdcan1.Init.NominalSyncJumpWidth = 1;
+  hfdcan1.Init.NominalTimeSeg1 = 11;
+  hfdcan1.Init.NominalTimeSeg2 = 4;
+  hfdcan1.Init.DataPrescaler = 1;
+  hfdcan1.Init.DataSyncJumpWidth = 1;
+  hfdcan1.Init.DataTimeSeg1 = 1;
+  hfdcan1.Init.DataTimeSeg2 = 1;
+  hfdcan1.Init.StdFiltersNbr = 0;
+  hfdcan1.Init.ExtFiltersNbr = 0;
+  hfdcan1.Init.TxFifoQueueMode = FDCAN_TX_FIFO_OPERATION;
+  if (HAL_FDCAN_Init(&hfdcan1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN FDCAN1_Init 2 */
+
+  /* USER CODE END FDCAN1_Init 2 */
+
+}
+
+/**
   * @brief ICACHE Initialization Function
   * @param None
   * @retval None
@@ -373,7 +434,7 @@ static void MX_TIM3_Init(void)
 
   /* USER CODE END TIM3_Init 1 */
   htim3.Instance = TIM3;
-  htim3.Init.Prescaler = 249;
+  htim3.Init.Prescaler = 0;
   htim3.Init.CounterMode = TIM_COUNTERMODE_UP;
   htim3.Init.Period = 65535;
   htim3.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
@@ -445,6 +506,7 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOA_CLK_ENABLE();
   __HAL_RCC_GPIOB_CLK_ENABLE();
   __HAL_RCC_GPIOG_CLK_ENABLE();
+  __HAL_RCC_GPIOD_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(LED_YELLOW_GPIO_Port, LED_YELLOW_Pin, GPIO_PIN_RESET);
@@ -524,30 +586,30 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
     if (htim->Instance == TIM1)
     {
-    	HAL_GPIO_TogglePin(LED_GREEN_GPIO_Port, LED_GREEN_Pin);
-
-//    	RC_write_blank(7);
-//    	RC_write_u8(12,7);
-//    	RC_write_8(9,-13);
-//    	RC_write_u16(10,300);
-//    	RC_write_16(11,-330);
-//    	RC_write_u32(12,33000);
-//    	RC_write_32(13,-35000);
-//    	RC_write_float(19,10.3); //maybe working weired rounding idk
-//    	RC_write_char(20,'h');
-    	uint8_t arr[3]={5,6,7};
-    	RC_write_u8_arr(8,3,arr);
+//    	HAL_GPIO_TogglePin(LED_GREEN_GPIO_Port, LED_GREEN_Pin);
 //
-    	int16_t arr16[3]={-200,-300,-400};
-    	RC_write_s16_arr(10,3,arr16);
-    	int32_t arr32[6]={-100,3000,456,-423,9999,6666};
-    	RC_write_s32_arr(11,6,arr32);
-    	float arrfloat[2]={270.5,-50.2};
-    	RC_write_float_arr(12,2,arrfloat);
-    	double arrdouble[4]={1456.77,172.575,-574.4842,172.272};
-    	RC_write_double_arr(13,4,arrdouble);
-    	char arrchar[11]="hello world";
-    	RC_write_char_arr(14,11,arrchar);
+////    	RC_write_blank(7);
+////    	RC_write_u8(12,7);
+////    	RC_write_8(9,-13);
+////    	RC_write_u16(10,300);
+////    	RC_write_16(11,-330);
+////    	RC_write_u32(12,33000);
+////    	RC_write_32(13,-35000);
+////    	RC_write_float(19,10.3); //maybe working weired rounding idk
+////    	RC_write_char(20,'h');
+//    	uint8_t arr[3]={5,6,7};
+//    	RC_write_u8_arr(8,3,arr);
+////
+//    	int16_t arr16[3]={-200,-300,-400};
+//    	RC_write_s16_arr(10,3,arr16);
+//    	int32_t arr32[6]={-100,3000,456,-423,9999,6666};
+//    	RC_write_s32_arr(11,6,arr32);
+//    	float arrfloat[2]={270.5,-50.2};
+//    	RC_write_float_arr(12,2,arrfloat);
+//    	double arrdouble[4]={1456.77,172.575,-574.4842,172.272};
+//    	RC_write_double_arr(13,4,arrdouble);
+//    	char arrchar[11]="hello world";
+//    	RC_write_char_arr(14,11,arrchar);
 //
 //    	uint32_t period = HAL_TIM_ReadCapturedValue(&htim3, TIM_CHANNEL_1);
 //    	uint32_t pulse_width = HAL_TIM_ReadCapturedValue(&htim3, TIM_CHANNEL_2);
