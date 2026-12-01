@@ -22,7 +22,6 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "VescCan.h"
-#include "PID.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -53,10 +52,11 @@ TIM_HandleTypeDef htim3;
 float position;
 float angle;
 float power;
-PID_h motor1;
+PID_h pid1;
 
 FDCAN_RxHeaderTypeDef RxHeader;
 uint8_t RxData[8];
+VESC_h motor1;
 
 volatile int32_t vesc_erpm = 0;
 volatile float vesc_current = 0.0f;
@@ -88,13 +88,13 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-	motor1.Max=.95;
-	motor1.Min=-.95;
-	motor1.integral=0;
-	motor1.prev_error=0;
-	motor1.kp=.0003;
-	motor1.ki=0;
-	motor1.kd=0.000;
+	pid1.Max=.95;
+	pid1.Min=-.95;
+	pid1.integral=0;
+	pid1.prev_error=0;
+	pid1.kp=.0003;
+	pid1.ki=0;
+	pid1.kd=0.000;
 	position =0;
   /* USER CODE END 1 */
 
@@ -161,18 +161,20 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+  VESC_Init(&motor1, &hfdcan1, 1);
+  PID_Init(&motor1, &pid1);
   while (1)
   {
 
 //
 //	  	  	position =90-180;
-	  	  	SetRPM(&hfdcan1, 2, 5000);
+	  	  	VESC_SetRPM(&motor1, 5000);
 //
 	  	  	HAL_GPIO_TogglePin(red_LED_GPIO_Port, red_LED_Pin);
 	      	HAL_Delay(1000);
 //	      	position =270-180;
 	      	HAL_GPIO_TogglePin(red_LED_GPIO_Port, red_LED_Pin);
-	      	SetRPM(&hfdcan1, 2, 0);
+	      	VESC_SetRPM(&motor1, 0);
 	      	HAL_Delay(1000);
 //
 
@@ -558,22 +560,22 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
     if (htim->Instance == TIM2)
     {
 
-//    	HAL_GPIO_TogglePin(red_LED_GPIO_Port, red_LED_Pin);
-//    	uint32_t period = HAL_TIM_ReadCapturedValue(&htim3, TIM_CHANNEL_1);
-//    	uint32_t pulse_width = HAL_TIM_ReadCapturedValue(&htim3, TIM_CHANNEL_2);
-//
-//    	float absolute_angle = 0.0f;
-//
-//
-//    	    	 if (period > 0) {
-//    	    	    float duty_cycle = (float)pulse_width / (float)period;
-//    	    	    absolute_angle = duty_cycle * 360.0f;
-//
-//    	    	}
-//    	    	 angle=absolute_angle;
-//    	 float current =Update_PID(&motor1,position,absolute_angle,0.1);
-//    	 power=current;
-//    	 SetDuty(&hfdcan1, 1, current);
+    	HAL_GPIO_TogglePin(red_LED_GPIO_Port, red_LED_Pin);
+    	uint32_t period = HAL_TIM_ReadCapturedValue(&htim3, TIM_CHANNEL_1);
+    	uint32_t pulse_width = HAL_TIM_ReadCapturedValue(&htim3, TIM_CHANNEL_2);
+
+    	float absolute_angle = 0.0f;
+
+
+    	    	 if (period > 0) {
+    	    	    float duty_cycle = (float)pulse_width / (float)period;
+    	    	    absolute_angle = duty_cycle * 360.0f;
+
+    	    	}
+    	    	 angle=absolute_angle;
+    	 float current =Update_PID(&motor1,position,absolute_angle,0.1);
+    	 power=current;
+    	 VESC_SetDuty(&motor1, current);
 
     }}
 

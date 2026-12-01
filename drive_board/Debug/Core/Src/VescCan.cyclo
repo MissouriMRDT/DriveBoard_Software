@@ -1,3 +1,6 @@
-../Core/Src/VescCan.c:9:6:SetRPM	1
-../Core/Src/VescCan.c:35:6:SetCurrent	1
-../Core/Src/VescCan.c:57:6:SetDuty	1
+../Core/Src/VescCan.c:9:9:VESC_Init	1
+../Core/Src/VescCan.c:17:9:PID_Init	2
+../Core/Src/VescCan.c:25:6:VESC_SetRPM	2
+../Core/Src/VescCan.c:52:6:VESC_SetCurrent	2
+../Core/Src/VescCan.c:75:6:VESC_SetDuty	2
+../Core/Src/VescCan.c:98:7:Update_PID	9
