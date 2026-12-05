@@ -41,7 +41,7 @@ static heartbeat_t app_heartbeat;
  */
 static void perform_controls()
 {
-
+    // DID SOMETHING WITH FLIGHTCONTROLLER
 } /* perform_controls() */
 
 /**
